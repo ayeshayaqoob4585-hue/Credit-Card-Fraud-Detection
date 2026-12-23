@@ -1,0 +1,44 @@
+body {
+    background-color: #f1f5f9;
+    font-family: Arial, sans-serif;
+}
+
+.navbar {
+    background-color: #172554;
+}
+
+.dashboard-title {
+    color: #172554;
+    font-weight: bold;
+}
+
+.stat-card {
+    border: none;
+    border-radius: 12px;
+    padding: 20px;
+    color: white;
+}
+
+.blue {
+    background-color: #2563eb;
+}
+
+.red {
+    background-color: #dc2626;
+}
+
+.green {
+    background-color: #15803d;
+}
+
+.content-card {
+    border: none;
+    border-radius: 12px;
+    padding: 25px;
+    margin-top: 25px;
+}
+
+.btn-primary {
+    background-color: #172554;
+    border: none;
+}

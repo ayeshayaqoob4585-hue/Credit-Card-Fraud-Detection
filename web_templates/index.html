@@ -1,0 +1,519 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Credit Card Fraud Detection System</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #f1f5f9;
+            font-family: Arial, sans-serif;
+        }
+
+        .navbar {
+            background: #172554;
+        }
+
+        .dashboard-title {
+            color: #172554;
+            font-weight: bold;
+        }
+
+        .stat-card {
+            border: none;
+            border-radius: 12px;
+            padding: 20px;
+            color: white;
+        }
+
+        .blue {
+            background: #2563eb;
+        }
+
+        .red {
+            background: #dc2626;
+        }
+
+        .green {
+            background: #15803d;
+        }
+
+        .content-card {
+            border: none;
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 25px;
+        }
+
+        .btn-primary {
+            background: #172554;
+            border: none;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            min-height: 300px;
+        }
+
+        .matrix-image {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        footer {
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Navigation Bar -->
+<nav class="navbar navbar-dark p-3">
+    <div class="container">
+        <span class="navbar-brand fw-bold">
+            Credit Card Fraud Detection System
+        </span>
+    </div>
+</nav>
+
+<div class="container mt-4">
+
+    <!-- Dashboard Heading -->
+    <h2 class="dashboard-title">Project Dashboard</h2>
+
+    <p class="text-muted">
+        Machine Learning Based Fraud Detection
+    </p>
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mt-3">
+
+        <div class="col-md-4">
+            <div class="stat-card blue">
+                <h5>Total Transactions</h5>
+                <h2>{{ total_transactions }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card red">
+                <h5>Fraud Transactions</h5>
+                <h2>{{ fraud_transactions }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card green">
+                <h5>Genuine Transactions</h5>
+                <h2>{{ genuine_transactions }}</h2>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Transaction Prediction -->
+    <div class="content-card bg-white shadow-sm">
+
+        <h4>Transaction Prediction</h4>
+
+        <p class="text-muted">
+            Enter a test dataset transaction number to check its prediction.
+        </p>
+
+        <form action="/predict" method="POST">
+
+            <label class="form-label">
+                Transaction Number
+            </label>
+
+            <input
+                type="number"
+                name="transaction_index"
+                class="form-control mb-3"
+                min="0"
+                max="56961"
+                required
+                placeholder="Enter number from 0 to 56961">
+
+            <button type="submit" class="btn btn-primary">
+                Check Transaction
+            </button>
+
+        </form>
+
+        {% if prediction is not none %}
+
+        <div class="alert alert-info mt-4">
+
+            <h5>Prediction Result</h5>
+
+            <h4>{{ prediction }}</h4>
+
+            {% if probability is not none %}
+
+            <p class="mb-0">
+                Fraud Probability: {{ probability }}%
+            </p>
+
+            {% endif %}
+
+            {% if transaction_index is defined %}
+
+            <p class="mb-0">
+                Transaction Number: {{ transaction_index }}
+            </p>
+
+            {% endif %}
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+    <!-- Model Performance Table -->
+
+<!-- New Transaction CSV Upload -->
+<div class="content-card bg-white shadow-sm">
+
+    <h4>New Transaction Prediction</h4>
+
+    <p class="text-muted">
+        Upload a CSV file containing transaction features
+        to predict fraudulent transactions.
+    </p>
+
+    <form action="/upload" method="POST" enctype="multipart/form-data">
+
+        <label class="form-label">
+            Select Transaction CSV File
+        </label>
+
+        <input
+            type="file"
+            name="file"
+            class="form-control mb-3"
+            accept=".csv"
+            required>
+
+        <button type="submit" class="btn btn-primary">
+            Upload and Predict
+        </button>
+
+    </form>
+
+    {% if upload_error %}
+    <div class="alert alert-danger mt-3">
+        {{ upload_error }}
+    </div>
+    {% endif %}
+
+    {% if upload_prediction %}
+
+    <h5 class="mt-4">Prediction Results</h5>
+
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-striped">
+
+            <thead class="table-dark">
+                <tr>
+                    <th>Transaction Number</th>
+                    <th>Prediction</th>
+                    <th>Fraud Probability</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in upload_prediction %}
+
+                <tr>
+                    <td>{{ item.transaction_number }}</td>
+                    <td>{{ item.prediction }}</td>
+                    <td>{{ item.probability }}%</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+    <div class="content-card bg-white shadow-sm">
+
+        <h4>Model Performance Comparison</h4>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-striped mt-3">
+
+                <thead class="table-dark">
+
+                    <tr>
+                        {% for column in model_results[0].keys() %}
+                        <th>{{ column }}</th>
+                        {% endfor %}
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for model in model_results %}
+
+                    <tr>
+                        {% for value in model.values() %}
+                        <td>{{ value }}</td>
+                        {% endfor %}
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- Model Performance Bar Chart -->
+    <div class="content-card bg-white shadow-sm">
+
+        <h4>Model Performance Charts</h4>
+
+        <div class="chart-container">
+            <canvas id="performanceChart"></canvas>
+        </div>
+
+    </div>
+
+    <!-- Transaction Distribution Pie Chart -->
+    <div class="content-card bg-white shadow-sm">
+
+        <h4>Transaction Distribution</h4>
+
+        <div class="chart-container">
+            <canvas id="transactionChart"></canvas>
+        </div>
+
+    </div>
+
+    <!-- Confusion Matrix Section -->
+    <div class="content-card bg-white shadow-sm">
+
+        <h4>Confusion Matrix - Model Evaluation</h4>
+
+        <p class="text-muted">
+            Confusion matrices of all three machine learning models.
+        </p>
+
+        <div class="row g-4 mt-2">
+
+            <!-- Logistic Regression -->
+            <div class="col-md-6">
+
+                <h5>Logistic Regression</h5>
+
+                <img
+                    src="{{ url_for('static', filename='logistic_regression_confusion_matrix.png') }}"
+                    class="img-fluid matrix-image shadow-sm"
+                    alt="Logistic Regression Confusion Matrix">
+
+            </div>
+
+            <!-- Decision Tree -->
+            <div class="col-md-6">
+
+                <h5>Decision Tree</h5>
+
+                <img
+                    src="{{ url_for('static', filename='decision_tree_confusion_matrix.png') }}"
+                    class="img-fluid matrix-image shadow-sm"
+                    alt="Decision Tree Confusion Matrix">
+
+            </div>
+
+            <!-- Random Forest -->
+            <div class="col-md-6">
+
+                <h5>Random Forest</h5>
+
+                <img
+                    src="{{ url_for('static', filename='random_forest_confusion_matrix.png') }}"
+                    class="img-fluid matrix-image shadow-sm"
+                    alt="Random Forest Confusion Matrix">
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center text-muted mt-4 mb-4">
+
+        Credit Card Fraud Detection System |
+        Final Year Data Mining Project
+
+    </footer>
+
+</div>
+
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+// Model Names
+const modelNames = [
+    "Logistic Regression",
+    "Decision Tree",
+    "Random Forest"
+];
+
+// Model Evaluation Results
+const accuracy = [97.42, 99.70, 99.95];
+
+const precision = [5.80, 34.08, 84.54];
+
+const recall = [91.84, 77.55, 83.67];
+
+const f1Score = [10.92, 47.35, 84.10];
+
+const rocAuc = [96.99, 88.65, 97.31];
+
+
+// Model Performance Bar Chart
+new Chart(document.getElementById("performanceChart"), {
+
+    type: "bar",
+
+    data: {
+
+        labels: modelNames,
+
+        datasets: [
+
+            {
+                label: "Accuracy (%)",
+                data: accuracy
+            },
+
+            {
+                label: "Precision (%)",
+                data: precision
+            },
+
+            {
+                label: "Recall (%)",
+                data: recall
+            },
+
+            {
+                label: "F1 Score (%)",
+                data: f1Score
+            },
+
+            {
+                label: "ROC AUC (%)",
+                data: rocAuc
+            }
+
+        ]
+
+    },
+
+    options: {
+
+        responsive: true,
+
+        maintainAspectRatio: false,
+
+        scales: {
+
+            y: {
+                beginAtZero: true,
+                max: 100,
+                title: {
+                    display: true,
+                    text: "Percentage"
+                }
+            }
+
+        }
+
+    }
+
+});
+
+
+// Transaction Distribution Pie Chart
+new Chart(document.getElementById("transactionChart"), {
+
+    type: "pie",
+
+    data: {
+
+        labels: [
+            "Genuine Transactions",
+            "Fraud Transactions"
+        ],
+
+        datasets: [{
+
+            data: [284315, 492]
+
+        }]
+
+    },
+
+    options: {
+
+        responsive: true,
+
+        maintainAspectRatio: false,
+
+        plugins: {
+
+            title: {
+
+                display: true,
+
+                text: "Dataset Class Distribution"
+
+            },
+
+            legend: {
+
+                position: "bottom"
+
+            }
+
+        }
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>

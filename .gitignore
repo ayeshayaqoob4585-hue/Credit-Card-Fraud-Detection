@@ -1,0 +1,8 @@
+dataset/
+sample_transaction.csv
+results/*.csv
+models/*.pkl
+__pycache__/
+*.pyc
+.venv/
+venv/
